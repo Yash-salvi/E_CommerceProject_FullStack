@@ -38,6 +38,7 @@ public class User implements UserDetails {
 	// @Pattern(regexp = "[a-zA-Z0-9@#_]*",
 	//message="Password can contain alphabets, digits, @#_ only")
 	//@Size(min=6, max=12, message="Password must contain 6 to 12 characters")
+	@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
 	private String password;
 	
 	@Column(unique = true)  // db constraint
@@ -56,11 +57,11 @@ public class User implements UserDetails {
 	private List<Orders> myOrders;
 	
 	
-	public List<Orders> getMyorders() {
+	public List<Orders> getMyOrders() {
 		return myOrders;
 	}
-	public void setMyorders(List<Orders> myorders) {
-		this.myOrders = myorders;
+	public void setMyOrders(List<Orders> myOrders) {
+		this.myOrders = myOrders;
 	}
 	public void setAuthorities(Collection<? extends GrantedAuthority> authorities) {
 		this.authorities = authorities;

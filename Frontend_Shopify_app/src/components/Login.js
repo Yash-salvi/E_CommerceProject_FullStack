@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import {jwtDecode} from 'jwt-decode';
 
 export default function Login() {
-  const [email, setEmail] = useState(null);
-  const [password, setPassword] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState(null);
 
  function doLogin(event) {
@@ -44,12 +44,12 @@ export default function Login() {
 
       console.log("Decoded Token:", decodedToken);
 
-      const tokenSubject = decodedToken.sub;
-
-      const userId = tokenSubject.split(',')[0];
-      const userEmail = tokenSubject.split(',')[1];
-      const userName = tokenSubject.split(',')[2];
-      const userRoles = tokenSubject.split('[')[1];
+      const tokenSubject = decodedToken.sub || "";
+      const parts = tokenSubject.split(',');
+      const userId = parts[0] || "";
+      const userEmail = parts[1] || "";
+      const userName = parts[2] || "";
+      const userRoles = tokenSubject.includes('[') ? tokenSubject.split('[')[1] : "";
 
       localStorage.setItem("token", receivedToken);
       localStorage.setItem("userId", userId);

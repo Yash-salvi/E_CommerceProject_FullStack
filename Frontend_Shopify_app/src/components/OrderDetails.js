@@ -1,23 +1,38 @@
 import React, { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 export default function OrderDetails() {
 
     const location = useLocation();
-    console.log(location.state);// order obj
     const orderObj = location.state;
     
     const token = localStorage.getItem("token");
-    const userId = localStorage.getItem("userId");
     const [details, setDetails] = useState(null);
 
     useEffect(()=>{
-        fetch(`${process.env.REACT_APP_API_URL}/order-details/${orderObj.orderId}`)
-            .then(resp => resp.json())
+        if (!orderObj || !orderObj.orderId) return;
+        fetch(`${process.env.REACT_APP_API_URL}/order-details/${orderObj.orderId}`, {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        })
+            .then(resp => {
+                if (!resp.ok) throw new Error("Failed to load order details");
+                return resp.json();
+            })
             .then(data => {
-                console.log(data);
-                setDetails(data)});
-    },[token,userId])
+                setDetails(Array.isArray(data) ? data : []);
+            })
+            .catch(err => console.error(err));
+    }, [orderObj, token]);
+
+  if (!orderObj) {
+    return (
+      <div className='col-md-6 mx-auto mt-4 alert alert-warning'>
+        Order not found. <Link to='/myorders'>Back to My Orders</Link>
+      </div>
+    );
+  }
 
   return (
     <div className='col-md-6 mx-auto '>
@@ -29,22 +44,26 @@ export default function OrderDetails() {
         </div>
         {
             details && 
-            <table>
-                <tr>
-                    <th></th>
-                    <th>Product Name</th>
-                    <th>Product Price</th>
-                    <th>Quantity</th>
-                </tr>
-                {
-                details.map(row => 
-                <tr >
-                    <td><img src={row.product.imageUrl} alt="" height="50px"></img></td>
-                    <td>{row.product.name}</td>
-                    <td>{row.product.price}</td>
-                    <td>{row.quantity}</td>
-                </tr>)
-                }
+            <table className='table table-striped'>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Product Name</th>
+                        <th>Product Price</th>
+                        <th>Quantity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {
+                    details.map((row, idx) => 
+                    <tr key={row.id || idx}>
+                        <td><img src={row.product.imageUrl} alt={row.product.name} height="50px"></img></td>
+                        <td>{row.product.name}</td>
+                        <td>{row.product.price}</td>
+                        <td>{row.quantity}</td>
+                    </tr>)
+                    }
+                </tbody>
             </table>
         }
     </div>

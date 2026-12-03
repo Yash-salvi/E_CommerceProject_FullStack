@@ -20,7 +20,7 @@ public class CorsConfig {
 //	    System.out.println("CORS CONFIG LOADED");
 
 	    CorsConfiguration config = new CorsConfiguration();
-	    config.setAllowedOrigins(List.of("http://localhost:3000"));
+	    config.setAllowedOrigins(List.of(origin));
 	    config.setAllowedMethods(List.of("*"));
 	    config.setAllowedHeaders(List.of("*"));
 

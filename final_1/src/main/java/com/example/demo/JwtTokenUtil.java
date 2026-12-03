@@ -8,6 +8,7 @@ import com.example.demo.models.User;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.UnsupportedJwtException;
@@ -36,10 +37,10 @@ public class JwtTokenUtil {
 		// called at the time of login
 		public String generateToken(User user) {
 			return Jwts.builder()
-					.setSubject(user.getId()+","+user.getEmail()+","+user.getUsername()+","+user.getRoles())
-					.setIssuer(jwtIssuer)
-					.setIssuedAt(new Date())
-//					.setExpiration(new Date(System.currentTimeMillis()+(60*60*1000))) // 1 hr
+					.subject(user.getId()+","+user.getEmail()+","+user.getUsername()+","+user.getRoles())
+					.issuer(jwtIssuer)
+					.issuedAt(new Date())
+//					.expiration(new Date(System.currentTimeMillis()+(60*60*1000))) // 1 hr
 					.signWith(key)
 					.compact();		
 		}
@@ -47,40 +48,41 @@ public class JwtTokenUtil {
 		// called everytime after login, on receiving any request from client
 		public String getUserid(String token) {
 			Claims claims = Jwts.parser()
-							.setSigningKey(key)
+							.verifyWith(key)
 							.build()
-							.parseClaimsJws(token)
-							.getBody();
+							.parseSignedClaims(token)
+							.getPayload();
 			return claims.getSubject().split(",")[0];
 		}
 		
 		public String getUsername(String token) {
 			Claims claims = Jwts.parser()
-					.setSigningKey(key)
+					.verifyWith(key)
 					.build()
-					.parseClaimsJws(token)
-					.getBody();
-			System.out.println(claims.getSubject());
-			System.out.println("getUsername():"+claims.getSubject().split(",")[1]);
+					.parseSignedClaims(token)
+					.getPayload();
 			return claims.getSubject().split(",")[1];
 		}
 		
 		public boolean validate(String token) {
 			try {
-				Jwts.parser().setSigningKey(key).build().parseClaimsJws(token);
+				Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
 				return true;
 			}
 			catch (MalformedJwtException e) {
-				System.out.println("Invalid Jwt token - %s"+e.getMessage());
+				System.out.println("Invalid Jwt token - " + e.getMessage());
 			}
 			catch (ExpiredJwtException e) {
-				System.out.println("Expired Jwt token - %s"+e.getMessage());
+				System.out.println("Expired Jwt token - " + e.getMessage());
 			}
 			catch (UnsupportedJwtException e) {
-				System.out.println("Unsupported Jwt token - %s"+e.getMessage());
+				System.out.println("Unsupported Jwt token - " + e.getMessage());
+			}
+			catch (JwtException e) {
+				System.out.println("Jwt validation error - " + e.getMessage());
 			}
 			catch (IllegalArgumentException e) {
-				System.out.println("Jwt claims string is empty - %s"+e.getMessage());
+				System.out.println("Jwt claims string is empty - " + e.getMessage());
 			}
 			return false;
 		}

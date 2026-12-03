@@ -32,11 +32,11 @@ public class ProductService {
 
         Specification<Product> spec = Specification.unrestricted();
 
-        if(category != null) {
+        if(category != null && !category.isBlank()) {
             spec = spec.and(ProductSpecification.hascategory(category));
         }
 
-        if(name != null) {
+        if(name != null && !name.isBlank()) {
             spec = spec.and(ProductSpecification.containingName(name));
         }
 

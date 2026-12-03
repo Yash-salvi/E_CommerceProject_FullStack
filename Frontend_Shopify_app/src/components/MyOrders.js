@@ -9,19 +9,24 @@ export default function MyOrders() {
 
 
   useEffect(() => {
+    if (!userId || !token) return;
     fetch(`${process.env.REACT_APP_API_URL}/users/${userId}/myOrders`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     })
       .then((resp) => {
+        if (!resp.ok) throw new Error("Failed to load orders");
         return resp.json();
       })
       .then((data) => {
-        // console.log("ORDERS DATA: ",data._embedded.orderses);
-        setListOfOrders(data._embedded.orderses);
+        setListOfOrders(data._embedded?.orderses || []);
+      })
+      .catch((err) => {
+        console.error(err);
+        setListOfOrders([]);
       });
-  }, []);
+  }, [userId, token]);
 
   return (
     <div className="col-md-5 mt-2 mx-auto border rounded">

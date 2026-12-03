@@ -1,29 +1,36 @@
 import React, { useEffect, useState } from "react";
 import {Link}  from 'react-router-dom';
 import { useNavigate } from "react-router-dom";
-import "https://checkout.razorpay.com/v1/checkout.js";
 
 
 export default function ConfirmOrder() {
   const [myCart, setMyCart] = useState(null);
   const userId = localStorage.getItem("userId");
   const userName = localStorage.getItem("userName");
+  const userEmail = localStorage.getItem("userEmail");
 
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!userId || !token) return;
     fetch(`${process.env.REACT_APP_API_URL}/users/${userId}/myCart`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     })
-      .then((resp) => resp.json())
+      .then((resp) => {
+        if (!resp.ok) throw new Error("Failed to load cart");
+        return resp.json();
+      })
       .then((data) => {
-        console.log(data._embedded.carts);
-        setMyCart(data._embedded.carts);
+        setMyCart(data._embedded?.carts || []);
+      })
+      .catch((err) => {
+        console.error(err);
+        setMyCart([]);
       });
-  }, []);
+  }, [userId, token]);
 
   // summary - count and total calculation
   let total = 0;
@@ -37,18 +44,26 @@ export default function ConfirmOrder() {
   }
 
   const startPayment = async () => {
-        // 1. Create order
-        const res = await fetch(`${process.env.REACT_APP_API_URL}/create-order`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify({ amount: total }),
-        });
+    if (total <= 0) {
+      alert("Your cart is empty!");
+      return;
+    }
+    if (!window.Razorpay) {
+      alert("Razorpay SDK failed to load. Please check your internet connection.");
+      return;
+    }
+
+    // 1. Create order
+    const res = await fetch(`${process.env.REACT_APP_API_URL}/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({ amount: total }),
+    });
 
     const data = await res.json();
-    console.log("received data from SB: ", data);
     if (!res.ok) {
       alert("Order creation failed: " + JSON.stringify(data));
       return;
@@ -57,7 +72,7 @@ export default function ConfirmOrder() {
     // 2. Open Razorpay popup
     const options = {
       key: data.key,
-      amount: data.amount,
+      amount: data.amount || total * 100,
       currency: "INR",
       name: "My App",
       description: "Payment Test",
@@ -65,7 +80,7 @@ export default function ConfirmOrder() {
 
       handler: async function (response) {
         // 3. Verify payment using backend
-        fetch("http://localhost:8080/verify", {
+        fetch(`${process.env.REACT_APP_API_URL}/verify`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -73,23 +88,24 @@ export default function ConfirmOrder() {
           },
           body: JSON.stringify(response),
         })
-          .then((resp) => {
+          .then(async (resp) => {
+            const verifyData = await resp.json().catch(() => ({}));
             if (resp.ok) {
-              console.log(JSON.stringify(resp.data));
               alert("Order Placed Successfully!");
               navigate("/");
+            } else {
+              alert("Payment Verification Failed: " + (verifyData.error || ""));
             }
-            else {
-              alert("Payment Verification Failed!");
-            }
-            return resp.json();
           })
-          .then((data) => console.log(data));
+          .catch((err) => {
+            console.error(err);
+            alert("Payment Verification Failed!");
+          });
       },
 
       prefill: {
-        name: userName,
-        email: "test@example.com",
+        name: userName || "",
+        email: userEmail || "test@example.com",
         contact: "9769094244",
       },
     };

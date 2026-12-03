@@ -9,6 +9,14 @@ export default function ProductDetails() {
   const token = localStorage.getItem("token");
   const navigate = useNavigate();
 
+  if (!receivedProduct) {
+    return (
+      <div className="col-md-6 mx-auto mt-4 alert alert-warning">
+        Product details not found. <Link to="/">Go back home</Link>
+      </div>
+    );
+  }
+
   function deleteProduct(productId, productName){
       const choice = window.confirm("Do you really want to delete "+productName+ "?");
     if(choice){
@@ -19,9 +27,13 @@ export default function ProductDetails() {
         }
       })
       .then(resp => {
-        console.log(resp);        
-        window.location.href='http://localhost:3000';
+        if (resp.ok) {
+          navigate("/");
+        } else {
+          alert("Failed to delete product");
+        }
       })
+      .catch(err => console.error(err));
     }
   }
 
@@ -43,23 +55,26 @@ export default function ProductDetails() {
       body: JSON.stringify(cartObj)
     })
     .then(resp => {
-      //console.log(resp);
-      if(resp.ok)
+      if(resp.ok) {
         alert("Product added to cart !!!");
-    });    
+      } else {
+        alert("Failed to add product to cart");
+      }
+    })
+    .catch(err => console.error(err));    
   }
 
   return (
-    <div class="card">
-      <div class="card-body">
+    <div className="card">
+      <div className="card-body">
         <div className="row">
           <div className="col-md-4">
-            <img src={receivedProduct.imageUrl} alt="" height="200px"></img>
+            <img src={receivedProduct.imageUrl} alt={receivedProduct.name} height="200px"></img>
           </div>
           <div className="col-md-8">
-            <h5 class="card-title">{receivedProduct.name}</h5>
+            <h5 className="card-title">{receivedProduct.name}</h5>
             <h5>Category: {receivedProduct.category}</h5>
-            <p class="card-text">{receivedProduct.description}</p>
+            <p className="card-text">{receivedProduct.description}</p>
             <h5>Price: Rs. {receivedProduct.price}</h5>
             <div>
             { 
@@ -80,7 +95,7 @@ export default function ProductDetails() {
             </>
             }
             </div>
-            <Link to={'/'} class="btn btn-primary">
+            <Link to={'/'} className="btn btn-primary">
               Back
             </Link>
           </div>

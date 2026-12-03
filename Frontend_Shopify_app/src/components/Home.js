@@ -1,55 +1,60 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export default function Home() {
   const [allProducts, setAllProducts] = useState(null);
   const [direction, setDirection] = useState('asc');
   const [selectedCategory, setSelectedCategory] = useState("");
-  const [name, setName] = useState(null);
-  const [maxPrice, setMaxPrice] = useState(null);  
+  const [name, setName] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");  
   const [allCategories, setAllCategories] = useState(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
-  useEffect(()=>{
-    searchProducts();
-  },[direction, selectedCategory])
-
-  function searchProducts(){
+  const searchProducts = useCallback((overrideName) => {
+    const queryName = overrideName !== undefined ? overrideName : name;
     const params = new URLSearchParams();
-    if(name){
-      params.append("name",name);
+    if(queryName){
+      params.append("name", queryName);
     }
     if(selectedCategory!==""){
-      params.append("category",selectedCategory);
+      params.append("category", selectedCategory);
     }
     if(maxPrice){
-      params.append("maxPrice",maxPrice);
+      params.append("maxPrice", maxPrice);
     }
     if(direction){
-      params.append("sort",direction);
+      params.append("sort", direction);
     }
     fetch(`${process.env.REACT_APP_API_URL}/search-products?${params.toString()}`)
-    .then(resp => resp.json())
-    .then(data => setAllProducts(data));
-  }
+    .then(resp => {
+      if(!resp.ok) throw new Error("Failed to fetch products");
+      return resp.json();
+    })
+    .then(data => setAllProducts(Array.isArray(data) ? data : []))
+    .catch(err => console.error(err));
+  }, [name, selectedCategory, maxPrice, direction]);
 
   useEffect(()=>{
-    fetch(`${process.env.REACT_APP_API_URL}/search-products`)
-    .then(resp => {
-      console.log(resp);      
-      return resp.json()
-    })
-    .then(data => {
-      console.log("Received data: ",data);
-      setAllProducts(data);
-      })
-    .catch(err => console.log(err));
+    const urlParams = new URLSearchParams(location.search);
+    const searchParam = urlParams.get("name");
+    if (searchParam !== null) {
+      setName(searchParam);
+      searchProducts(searchParam);
+    } else {
+      searchProducts();
+    }
+  }, [location.search, direction, selectedCategory, searchProducts]);
 
+  useEffect(()=>{
     fetch(`${process.env.REACT_APP_API_URL}/categories`)
-    .then(resp => resp.json())
-    .then(data => setAllCategories(data));
-
+    .then(resp => {
+      if(!resp.ok) throw new Error("Failed to fetch categories");
+      return resp.json();
+    })
+    .then(data => setAllCategories(Array.isArray(data) ? data : []))
+    .catch(err => console.error(err));
   }, []);
 
 
@@ -71,11 +76,13 @@ export default function Home() {
       </div>
       <div className="col-md-2">
         <input type="text" placeholder="search by name" 
+        value={name}
         onChange={(event)=> setName(event.target.value)}
         className="form-control"/>
       </div>
       <div className="col-md-2">
-        <input type="text" placeholder="enter highest price" 
+        <input type="number" min="0" placeholder="enter highest price" 
+        value={maxPrice}
         onChange={(event)=>setMaxPrice(event.target.value)}
         className="form-control"/>
       </div>
@@ -86,7 +93,7 @@ export default function Home() {
         </button>
       </div>
       <div className="col-md-1">
-        <button className="btn btn-primary" onClick={searchProducts}>
+        <button className="btn btn-primary" onClick={() => searchProducts()}>
           Search
         </button>
       </div>
@@ -97,12 +104,12 @@ export default function Home() {
       <div className="col-md-3" key={product.id}>
         <div className="card" style={{"width": "100%"}}>
           <img src={product.imageUrl} 
-          height="200px"  className="card-img-top" alt="..." />
+          height="200px"  className="card-img-top" alt={product.name} />
           <div className="card-body">
             <h6 className="card-title">{product.name}</h6>
             <p>Category: {product.category}</p>
             <p className="card-text">
-              {product.description.substr(0,80)}...
+              {(product.description || "").slice(0, 80)}...
             </p>
             <h4>Rs. {product.price}</h4>
             <button  className="btn btn-info"

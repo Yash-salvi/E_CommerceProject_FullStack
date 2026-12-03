@@ -42,19 +42,23 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 		 }
 		 // on login , as header and bearer token is missing, request will be returned from here itself
 		 
-		 String token = header.split(" ")[1].trim();
+		 String token = header.substring(7).trim();
 		 
-		 if (! jwtTokenUtil.validate(token)) {
+		 if (!StringUtils.hasText(token) || !jwtTokenUtil.validate(token)) {
 			 filterChain.doFilter(request, response);
 			 return;
 		 }
 		 
-		 UserDetails userDetails = myUserDetailsService.loadUserByUsername(jwtTokenUtil.getUsername(token));
-		 
-		 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, userDetails.getPassword(), userDetails.getAuthorities());
-		 
-		 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-		 SecurityContextHolder.getContext().setAuthentication(authentication);
+		 try {
+			 UserDetails userDetails = myUserDetailsService.loadUserByUsername(jwtTokenUtil.getUsername(token));
+			 
+			 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails, userDetails.getPassword(), userDetails.getAuthorities());
+			 
+			 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+			 SecurityContextHolder.getContext().setAuthentication(authentication);
+		 } catch (Exception e) {
+			 SecurityContextHolder.clearContext();
+		 }
 		 filterChain.doFilter(request, response);
 	}
 }

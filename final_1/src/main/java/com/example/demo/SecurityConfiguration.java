@@ -51,19 +51,23 @@ public class SecurityConfiguration {
 
 		// 3. role based access
 		http
+		.cors(Customizer.withDefaults())
 		.csrf(csrf->csrf.disable())
 		.authorizeHttpRequests(auth -> {
+			auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 			auth.requestMatchers(HttpMethod.GET,"/users").hasRole("ADMIN");			
 			auth.requestMatchers(HttpMethod.DELETE,"/users/**").hasRole("ADMIN");
-			auth.requestMatchers(HttpMethod.GET,"/users/**").hasRole("USER");
-			auth.requestMatchers(HttpMethod.PUT,"/users/**").hasRole("USER");
+			auth.requestMatchers(HttpMethod.GET,"/users/**").hasAnyRole("USER", "ADMIN");
+			auth.requestMatchers(HttpMethod.PUT,"/users/**").hasAnyRole("USER", "ADMIN");
 			auth.requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN");
 			auth.requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN");
 			auth.requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN");
 			auth.requestMatchers(HttpMethod.POST, "/carts").hasRole("USER");
-			auth.requestMatchers(HttpMethod.GET, "/carts").hasRole("USER");
+			auth.requestMatchers(HttpMethod.GET, "/carts", "/carts/**").hasRole("USER");
 			auth.requestMatchers(HttpMethod.PUT, "/carts/**").hasRole("USER");
 			auth.requestMatchers(HttpMethod.DELETE, "/carts/**").hasRole("USER");
+			auth.requestMatchers(HttpMethod.POST, "/create-order", "/verify").authenticated();
+			auth.requestMatchers(HttpMethod.GET, "/order-details/**").authenticated();
 			
 			auth.anyRequest().permitAll();
 			

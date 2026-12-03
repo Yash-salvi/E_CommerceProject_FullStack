@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.demo.models.Cart;
@@ -28,13 +29,16 @@ public class OrderService {
 	@Autowired
 	private CartRepository cartRepository;
 	
-	
+	@Transactional
 	public void placeOrder(Orders orders) {
 		int userId = orders.getUser().getId();
 		
 		User user = userRepository.findById(userId)
 				.orElseThrow(()-> new ResponseStatusException(HttpStatus.BAD_REQUEST, "UserId is invalid"));
 		List<Cart> cartList = user.getMyCart();
+		if (cartList == null || cartList.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cart is empty");
+		}
 		
 		int totalBill = cartList
 					.stream()

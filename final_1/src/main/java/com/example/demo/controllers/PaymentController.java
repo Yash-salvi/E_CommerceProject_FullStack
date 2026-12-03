@@ -36,7 +36,14 @@ public class PaymentController {
 	@PostMapping("/create-order")
 	public ResponseEntity<?> createRazorpayOrder(@RequestBody Map<String, Object> data) {
         try {
-            int amount = (int) data.get("amount");
+            Object rawAmount = data.get("amount");
+            if (!(rawAmount instanceof Number)) {
+                return new ResponseEntity<>(Map.of("error", "Invalid amount"), HttpStatus.BAD_REQUEST);
+            }
+            int amount = ((Number) rawAmount).intValue();
+            if (amount <= 0) {
+                return new ResponseEntity<>(Map.of("error", "Amount must be greater than zero"), HttpStatus.BAD_REQUEST);
+            }
 
             RazorpayClient client = new RazorpayClient(keyId, keySecret);
 
@@ -47,10 +54,10 @@ public class PaymentController {
 
             Order order = client.orders.create(orderRequest);
 //            System.out.println("create order...."+order);
-            return new ResponseEntity(Map.of("orderId", order.get("id"),"key", keyId), HttpStatus.OK);
+            return new ResponseEntity<>(Map.of("orderId", order.get("id"), "amount", order.get("amount"), "key", keyId), HttpStatus.OK);
 
         } catch (Exception e) {
-        	return new ResponseEntity<>("Error:"+e.getMessage(), HttpStatus.BAD_REQUEST);
+        	return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 	
@@ -60,6 +67,9 @@ public class PaymentController {
     		@AuthenticationPrincipal User user,
     		@RequestBody Map<String, String> data) {
         try {
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication required"));
+            }
 //        	System.out.println("PRINCIPAL USER"+user);
             String orderId = data.get("razorpay_order_id");
             String paymentId = data.get("razorpay_payment_id");
@@ -73,14 +83,14 @@ public class PaymentController {
             	o.setPaymentId(paymentId);
             	o.setUser(user);
             	orderService.placeOrder(o);
-                return ResponseEntity.ok("Payment Verified");
+                return ResponseEntity.ok(Map.of("message", "Payment Verified"));
             } 
             else {
-                return ResponseEntity.status(400).body("Invalid Signature");
+                return ResponseEntity.status(400).body(Map.of("error", "Invalid Signature"));
             }
         } 
         catch (Exception e) {
-            return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 	

@@ -8,12 +8,19 @@ export default function UpdateProduct() {
   
     const navigate = useNavigate();
     const location = useLocation();
-    console.log(location.state);
     const receivedProduct = location.state;
 
-      const {register, handleSubmit } = useForm({
-        defaultValues:receivedProduct
+    const {register, handleSubmit } = useForm({
+        defaultValues: receivedProduct || {}
     });
+
+    if (!receivedProduct) {
+        return (
+            <div className='col-md-6 mx-auto mt-4 alert alert-warning'>
+                Product not selected. <button className='btn btn-link p-0' onClick={() => navigate('/')}>Go back home</button>
+            </div>
+        );
+    }
 
     function update(formData){
         // send the fetch request
@@ -27,10 +34,13 @@ export default function UpdateProduct() {
         })
         .then(resp=> {
             if(resp.ok){
-                alert("product updtaed successfully!!");
+                alert("Product updated successfully!");
                 navigate("/");
+            } else {
+                alert("Failed to update product");
             }
         })
+        .catch(err => console.error(err));
     }
     
   return (

@@ -18,18 +18,15 @@ function Register() {
           headers:{"Content-Type":"application/json"},
           body: JSON.stringify(formData)
         })
-        .then(resp => {
-          console.log("FIRST THEN",resp);  
-          if(resp.ok)  
-               navigate("/login")      
-          return resp.json()
-        })
-        .then(data => {
-          console.log("SECOND THEN",data) 
-          if(data.status===400){
-            setPasswordError(data.detail);
+        .then(async resp => {
+          if(resp.ok) {
+            navigate("/login");
+            return;
           }
+          const data = await resp.json().catch(() => ({}));
+          setPasswordError(data.detail || data.message || "Registration failed");
         })
+        .catch(() => setPasswordError("Unable to connect to server"));
     }
     else{
       setPasswordError("Password and Confirm Password must be same")

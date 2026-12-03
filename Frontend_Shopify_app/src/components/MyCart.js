@@ -7,17 +7,24 @@ export default function MyCart() {
   const token = localStorage.getItem("token");
 
   useEffect(() => {
+    if (!userId || !token) return;
     fetch(`${process.env.REACT_APP_API_URL}/users/${userId}/myCart`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     })
-      .then((resp) => resp.json())
+      .then((resp) => {
+        if (!resp.ok) throw new Error("Failed to load cart");
+        return resp.json();
+      })
       .then((data) => {
-        console.log(data._embedded.carts);
-        setMyCart(data._embedded.carts);
+        setMyCart(data._embedded?.carts || []);
+      })
+      .catch((err) => {
+        console.error(err);
+        setMyCart([]);
       });
-  }, []);
+  }, [userId, token]);
 
   // summary - count and total calculation
   let total = 0;
@@ -31,7 +38,8 @@ export default function MyCart() {
   }
 
   function updateQuantity(cartObj, event) {
-    const newQuantity = event.target.value;
+    const newQuantity = parseInt(event.target.value, 10);
+    if (!newQuantity || newQuantity < 1) return;
     const newCartObj = {
       quantity: newQuantity,
       user: `${process.env.REACT_APP_API_URL}/users/${userId}`,
@@ -45,7 +53,6 @@ export default function MyCart() {
       method: "PUT",
       body: JSON.stringify(newCartObj),
     }).then((resp) => {
-      console.log(resp);
       if (resp.ok) {
         // fetch the updated cart
         fetch(`${process.env.REACT_APP_API_URL}/users/${userId}/myCart`, {
@@ -55,8 +62,7 @@ export default function MyCart() {
         })
           .then((resp) => resp.json())
           .then((data) => {
-            console.log(data._embedded.carts);
-            setMyCart(data._embedded.carts);
+            setMyCart(data._embedded?.carts || []);
           });
       }
     });

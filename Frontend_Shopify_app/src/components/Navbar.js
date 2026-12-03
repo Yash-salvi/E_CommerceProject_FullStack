@@ -1,18 +1,26 @@
-import React from "react"
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Navbar(){
 
    const userRoles = localStorage.getItem("userRoles");
+   const [searchTerm, setSearchTerm] = useState("");
+   const navigate = useNavigate();
+
    function doLogout(){
     localStorage.clear();
-    window.location.href = "http://localhost:8080";
+    window.location.href = "/login";
+   }
+
+   function handleSearch(event){
+    event.preventDefault();
+    navigate(`/?name=${encodeURIComponent(searchTerm.trim())}`);
    }
 
   return (
     <nav className="navbar navbar-expand-lg" style={{backgroundColor: "#f8c146"}}>
   <div className="container-fluid">
-    <a className="navbar-brand" href="#">Shopify</a>
+    <Link className="navbar-brand" to="/">Shopify</Link>
     <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
       <span className="navbar-toggler-icon"></span>
     </button>
@@ -56,8 +64,8 @@ export default function Navbar(){
           </li>
         }
       </ul>
-      <form className="d-flex" role="search">
-        <input className="form-control me-2" type="search" placeholder="Search" aria-label="Search"/>
+      <form className="d-flex" role="search" onSubmit={handleSearch}>
+        <input className="form-control me-2" type="search" placeholder="Search" aria-label="Search" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}/>
         <button className="btn btn-outline-success" type="submit">Search</button>
       </form>
     </div>
