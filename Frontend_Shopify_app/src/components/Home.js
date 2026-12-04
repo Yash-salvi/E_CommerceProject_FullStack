@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from 'react-router-dom';
 
 export default function Home() {
   const [allProducts, setAllProducts] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [direction, setDirection] = useState('asc');
   const [selectedCategory, setSelectedCategory] = useState("");
   const [name, setName] = useState("");
@@ -11,9 +13,12 @@ export default function Home() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const filtersRef = useRef({ name: "", maxPrice: "" });
+  filtersRef.current = { name, maxPrice };
 
-  const searchProducts = useCallback((overrideName) => {
-    const queryName = overrideName !== undefined ? overrideName : name;
+  const fetchProducts = useCallback((queryName, queryMaxPrice) => {
+    setLoading(true);
+    setError(null);
     const params = new URLSearchParams();
     if(queryName){
       params.append("name", queryName);
@@ -21,8 +26,8 @@ export default function Home() {
     if(selectedCategory!==""){
       params.append("category", selectedCategory);
     }
-    if(maxPrice){
-      params.append("maxPrice", maxPrice);
+    if(queryMaxPrice){
+      params.append("maxPrice", queryMaxPrice);
     }
     if(direction){
       params.append("sort", direction);
@@ -32,20 +37,31 @@ export default function Home() {
       if(!resp.ok) throw new Error("Failed to fetch products");
       return resp.json();
     })
-    .then(data => setAllProducts(Array.isArray(data) ? data : []))
-    .catch(err => console.error(err));
-  }, [name, selectedCategory, maxPrice, direction]);
+    .then(data => {
+      setAllProducts(Array.isArray(data) ? data : []);
+      setLoading(false);
+    })
+    .catch(err => {
+      console.error(err);
+      setError("Unable to load products. Please wait a moment if the server is waking up and try again.");
+      setLoading(false);
+    });
+  }, [selectedCategory, direction]);
 
   useEffect(()=>{
     const urlParams = new URLSearchParams(location.search);
     const searchParam = urlParams.get("name");
     if (searchParam !== null) {
       setName(searchParam);
-      searchProducts(searchParam);
+      fetchProducts(searchParam, filtersRef.current.maxPrice);
     } else {
-      searchProducts();
+      fetchProducts(filtersRef.current.name, filtersRef.current.maxPrice);
     }
-  }, [location.search, direction, selectedCategory, searchProducts]);
+  }, [location.search, fetchProducts]);
+
+  const searchProducts = () => {
+    fetchProducts(name, maxPrice);
+  };
 
   useEffect(()=>{
     fetch(`${process.env.REACT_APP_API_URL}/categories`)
@@ -93,12 +109,27 @@ export default function Home() {
         </button>
       </div>
       <div className="col-md-1">
-        <button className="btn btn-primary" onClick={() => searchProducts()}>
+        <button className="btn btn-primary" onClick={searchProducts}>
           Search
         </button>
       </div>
     </div>
+    {error && (
+      <div className="alert alert-danger m-2" role="alert">
+        {error}
+      </div>
+    )}
+    {loading && (
+      <div className="alert alert-info m-2" role="status">
+        Loading products...
+      </div>
+    )}
     <div className="row m-2">
+      {
+        !loading && !error && allProducts && allProducts.length === 0 && (
+          <div className="alert alert-warning m-2">No products found.</div>
+        )
+      }
       {
         allProducts && allProducts.map( product =>      
       <div className="col-md-3" key={product.id}>
